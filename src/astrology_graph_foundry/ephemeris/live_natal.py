@@ -26,8 +26,13 @@ TRIPLICITIES = {"Fire":{"day":"Sun","night":"Jupiter"},"Earth":{"day":"Venus","n
 
 def _split_calc_result(result: Any) -> tuple[tuple | list, int | None]:
     returned_flags = None
-    if isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], (list, tuple)):
-        xx, returned_flags = result
+    if isinstance(result, tuple) and len(result) in {2, 3} and isinstance(result[0], (list, tuple)):
+        xx, returned_flags = result[:2]
+        if len(result) == 3 and result[2]:
+            # pyswisseph returns a warning string as its third calc_ut result.
+            # Keep the warning visible while using the returned flags to identify
+            # the ephemeris actually used (including automatic fallback).
+            logger.warning("Swiss Ephemeris calculation warning: %s", result[2])
     else:
         xx = result
     while isinstance(xx, (tuple, list)) and xx and isinstance(xx[0], (tuple, list)):

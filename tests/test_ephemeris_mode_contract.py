@@ -34,6 +34,33 @@ def test_explicit_moshier_request_records_actual_returned_mode():
     assert result["speed_lat"] == 0.0
 
 
+def test_planet_position_reads_flags_from_three_value_pyswisseph_result(caplog):
+    class ThreeValueFakeSwiss(FakeSwiss):
+        def calc_ut(self, jd_ut, swe_id, flags):
+            position, returned_flags = super().calc_ut(jd_ut, swe_id, flags)
+            return position, returned_flags, ""
+
+    swe = ThreeValueFakeSwiss(ThreeValueFakeSwiss.FLG_SWIEPH)
+    result = planet_position(swe, 2451545.0, 0, ephemeris_flag(swe, "swiss") | swe.FLG_SPEED)
+
+    assert result["ephemeris_actual"] == "swiss"
+    assert result["ephemeris_return_flags"] == ThreeValueFakeSwiss.FLG_SWIEPH | ThreeValueFakeSwiss.FLG_SPEED
+    assert "Swiss Ephemeris calculation warning" not in caplog.text
+
+
+def test_planet_position_logs_nonfatal_pyswisseph_warning(caplog):
+    class WarningFakeSwiss(FakeSwiss):
+        def calc_ut(self, jd_ut, swe_id, flags):
+            position, returned_flags = super().calc_ut(jd_ut, swe_id, flags)
+            return position, returned_flags, "using fallback ephemeris"
+
+    swe = WarningFakeSwiss(WarningFakeSwiss.FLG_MOSEPH)
+    result = planet_position(swe, 2451545.0, 0, ephemeris_flag(swe, "swiss") | swe.FLG_SPEED)
+
+    assert result["ephemeris_actual"] == "moshier"
+    assert "using fallback ephemeris" in caplog.text
+
+
 def test_explicit_mode_rejects_silent_fallback_but_auto_allows_observation():
     validate_ephemeris_mode("moshier", {"moshier"})
     validate_ephemeris_mode("auto", {"moshier"})
