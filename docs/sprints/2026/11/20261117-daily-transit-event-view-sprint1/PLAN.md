@@ -31,8 +31,17 @@ multi-day convenience orchestration is not required for v1.
   redesign or replacement of current analysis, streaming-index, or full output.
 - First scope: transiting Sun–Pluto; natal Sun–Pluto and four angles; five major
   aspects; explicit orb policy; one local calendar day. No derived targets.
-- It is not yet decided whether the new view is opt-in or automatically
-  materialized. Opt-in is recommended to preserve current output behavior.
+- The new view is an additive `--out-events` materialization and is opt-in so
+  current default Transit outputs remain unchanged.
+- V1 is one local calendar day through `--date`; callers can repeat the command
+  for longer periods.
+- Orb defaults use an explicit base profile with uniform and per-aspect
+  overrides; resolved values are serialized without body/target adjustments.
+- A contact active at a day edge is included even when no exact event occurs
+  that day; a missing beyond-edge entry/exit time is marked
+  `not_searched_beyond_interval` and remains unset.
+- One-second root refinement and event-detection completeness are separate
+  statuses/claims; failed or unconverged work is never presented as solved.
 - Exact astronomical contact times are not claims about human experience times.
 
 ## Scope
@@ -68,34 +77,44 @@ multi-day convenience orchestration is not required for v1.
 
 ## Proposed slices and gates
 
-### Slice 1 — Contract and completeness semantics
+### Slice 1 — Contract, tangent, and boundary semantics
 
-Settle output placement and CLI opt-in behavior; one-day input contract;
-uniform-versus-per-aspect orb shape; body/target/aspect profile; contact and
-event identities; half-open local-day interval ownership; status vocabulary for
-start/end activity, exact contact, entry/exit in the day, and boundary outside
-the interval/unknown; precision and coverage-budget behavior. Define what
-“complete within restricted scope” means and how the result fails closed.
+Freeze the additive `--out-events` shape, one-day input contract, restricted
+body/target/aspect family, `agf_base_v1` per-aspect orb defaults and override
+precedence, stable contact/event identities, half-open local-day ownership,
+active-at-edge and `not_searched_beyond_interval` statuses, one-second
+root-refinement tolerance, and a distinct event-detection coverage status.
+Define the evidence needed before the implementation may report complete
+coverage and how every failure mode is represented.
 
-**Gate 1:** Reviewed contract table and synthetic event cases; no existing
-Transit output changes; explicit agreement on orb and boundary semantics; source
-and schema ownership identified; baseline tests; `git diff --check`; diff/log
-review and human approval.
+**Gate 1:** The [Slice 1 contract decision](results/SLICE%201%20-%20Daily%20Transit%20Event%20View%20Contract%20Decision.md)
+and synthetic cases are reviewed; existing Transit output behavior is unchanged;
+orb, tangent-event, and boundary ownership semantics are explicit; the
+supported-profile completeness claim is bounded rather than universal;
+source/schema ownership is identified; the expected-output matrix is reviewed;
+baseline tests and `git diff --check` pass; diff/log/result review and human
+approval are complete.
 
 ### Slice 2 — Circular relative-longitude solver core
 
 Build a provider-independent numerical core around relative-longitude branch
 functions and caller-supplied positions/speeds. Handle wraparound, branch
 enumeration, exact roots, ±orb boundaries, monotone partitioning or station
-detection, root refinement, deduplication, and evaluation/resource limits.
-Return proof/coverage status rather than silently claiming success when the
-search cannot establish its contract.
+detection, root refinement (including separately validated extremum-based
+tangent solving), deduplication, and evaluation/resource limits. State which
+continuity/regularity assumptions and sampling, speed, or acceleration bounds
+make the method sufficient for the supported Swiss planetary-motion profile.
+This is a profile-scoped engineering qualification, not a completeness theorem
+for arbitrary motion functions. Define explicit inconclusive conditions before
+any implementation reports `complete_under_profile`.
 
-**Gate 2:** Synthetic fixtures cover all five aspects, both mirrored branches,
-conjunction/opposition uniqueness, 0/360 wrap, retrograde repeated crossings,
-short contacts, tangent/station touches, near misses, and budget exhaustion;
-root residuals meet the agreed tolerance; deterministic repeated results;
-focused tests and diff/log review; approval.
+**Gate 2:** A reviewed coverage argument identifies supported-motion assumptions,
+search bounds, and failure/inconclusive conditions; fixtures cover all five
+aspects, both mirrored branches, conjunction/opposition uniqueness, 0/360 wrap,
+retrograde repeated crossings, short contacts, exact-at-station tangent, orb
+threshold tangent, near misses, and budget exhaustion; all observed results
+match expected outputs; root residuals meet tolerance; deterministic repeated
+results; focused tests and diff/log review; approval.
 
 ### Slice 3 — Restricted contact enumeration
 
@@ -105,11 +124,12 @@ contact intervals from solved boundaries and day-edge state. Preserve the
 separate angle records while making axis-equivalence grouping a presentation
 reference only. No inherited top-N cap may drop an eligible contact.
 
-**Gate 3:** Exhaustive deterministic oracle fixtures prove complete qualifying
-set for ordinary, retrograde, station, and no-exactitude cases; every contact
-maps to a source body and canonical target; duplicate and no-duplicate branch
-expectations hold; selection counts match independent reference calculations;
-relevant test suite, diff/log review, approval.
+**Gate 3:** Deterministic oracle fixtures agree on the complete qualifying set
+for the supported profile across ordinary, retrograde, station, and
+no-exactitude cases; the scoped coverage argument remains satisfied; every
+contact maps to a source body and canonical target; duplicate and no-duplicate
+branch expectations hold; selection counts match independent reference
+calculations; relevant test suite, diff/log review, approval.
 
 ### Slice 4 — Daily event-view contract and provenance
 
@@ -128,8 +148,7 @@ diff/log review and approval.
 ### Slice 5 — Transit CLI integration without output regression
 
 Add the new event materialization to the existing `transit` invocation as an
-additive output. Recommended first surface is an explicit option such as
-`--out-events PATH` (final flag name decided in Slice 1) used with `--date`.
+additive output through `--out-events PATH`, used with `--date`.
 Do not modify current default analysis, streaming-index, full, or temporal
 export paths. Reuse existing exact target-dataset identity and configured Swiss
 provider; expose orb/search controls only where their contracts are settled.

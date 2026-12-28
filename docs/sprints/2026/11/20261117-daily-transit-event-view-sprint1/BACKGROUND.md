@@ -177,25 +177,56 @@ and speeds, then solve the relevant relative-longitude branch functions.
 9. **Meaning:** an exact astronomical aspect is not a guaranteed timestamp for
    a subjective event. Keep astronomical calculation statements factual.
 
-## Contract questions for Slice 1
+## Slice 1 contract decisions
 
-- Is the new file an opt-in `--out-events`/`--out-daily-events` materialization,
-  or should it be automatically emitted alongside normal Transit outputs? The
-  planning recommendation is opt-in to preserve current behavior and control
-  output size.
-- Is v1 strictly `--date` only, or should `--start`/`--end` call the same daily
-  solver repeatedly? Recommendation: qualify `--date` first; add a short-range
-  loop only after output and runtime are measured.
-- Should the orb be one required uniform number or a per-aspect map? The
-  contract must make this explicit; do not call the orb boundary “exactitude.”
-- What precision/tolerance is acceptable for solved roots, and how should
-  precision be represented (seconds, subsecond, JD tolerance)?
-- How much search on either side of the local-day interval is allowed? V1 can
-  report that a boundary is outside/not observed in the requested interval;
-  solving prior/next boundaries beyond it may be a follow-up.
-- Is full target-chart input mandatory? Recommendation: use a full Natal
-  package for canonical IDs, longitudes, angle values, and provenance; do not
-  infer the target from the compact Transit analysis view.
+The following v1 direction records the user's approved choices and resolves
+implementation-facing details for the contract. The numerical algorithm still
+requires qualification; a declared contract is not proof that an implementation
+meets its coverage claim.
+
+- The new artifact is an additive, separately materialized view from the
+  existing `transit` command. It is opt-in as `--out-events`; existing default
+  analysis, streaming-index, full, and temporal-source outputs remain unchanged.
+- V1 accepts one local calendar day through the existing `--date` input.
+  Longer periods may call the one-day path repeatedly; a built-in range mode is
+  deferred.
+- The event view requires the full Natal target dataset so it can retain
+  canonical target identity, longitudes, angles, and provenance.
+- Orb coverage starts from an explicit `agf_base_v1` profile using the existing
+  base defaults only: conjunction 6°, sextile 4.5°, square 5.5°, trine 5.5°,
+  opposition 6°. There are no hidden body/target adjustments.
+- A uniform `--orb` override applies to all five aspects. Per-aspect overrides
+  are supported and take precedence over `--orb` for the aspects they name.
+  The output records the selected profile, override inputs, and resolved
+  per-aspect values. Orb entry/exit is a crossing of the configured threshold,
+  not a uniquely privileged astronomical milestone.
+- A contact qualifies if its separation enters or remains within its resolved
+  orb at any point of the local day, whether or not it becomes exact that day.
+  Exact contacts, orb entry/exit events, and continuing contacts are distinct
+  output concepts; inclusion remains separate from later interpretive ranking.
+- The searched interval is half-open in UTC after converting consecutive local
+  midnights through the supplied IANA timezone: `[day_start, next_day_start)`.
+  This gives exact-boundary events one deterministic owning local day and
+  naturally supports 23/25-hour DST days.
+- For a contact active at a searched interval edge, report
+  `active_at_interval_start` / `active_at_interval_end`. If its corresponding
+  entry/exit boundary is beyond that edge, leave that timestamp unset and use
+  status `not_searched_beyond_interval`. Never use the search boundary as a
+  substitute event. A contact active all day without an exact contact remains
+  included.
+- Root refinement targets a maximum one-second numerical time tolerance. This
+  setting describes solver refinement only, not completeness of event
+  detection, source-data accuracy, or human-experience timing.
+- Event detection completeness is reported separately from root refinement. A
+  result may claim complete detection only when the qualified search policy
+  establishes coverage for all in-scope branches. A potential event that cannot
+  be detected/refined within policy or budget must not be emitted as solved; the
+  artifact reports `inconclusive` coverage and identifies the failure.
+- Every solved event retains a UTC instant and IANA-zone local representation.
+  Axis-equivalent angle presentation may group records but cannot delete or
+  replace their separate target identities.
+- Exact astronomical contacts do not claim that a human experience occurs at
+  that instant.
 
 ## Evidence and source map
 
@@ -221,6 +252,9 @@ and speeds, then solve the relevant relative-longitude branch functions.
   `tests/test_transit_period_compact_outputs.py`, and
   `tests/test_transit_streaming_profiles.py` — current coverage relevant to
   compatibility and sampled temporal behavior.
+
+The full written Slice 1 contract, field/status matrix, and synthetic acceptance
+cases are in `results/SLICE 1 - Daily Transit Event View Contract Decision.md`.
 
 ## Worktree provenance
 
