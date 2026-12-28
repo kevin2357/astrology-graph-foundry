@@ -1,6 +1,6 @@
 # Daily Transit Event View Sprint Log
 
-**Status:** Planning; no implementation slices started
+**Status:** Slice 1 committed; Slice 2 in progress
 **Repository:** `astrology-graph-foundry`
 
 ## Starting state
@@ -98,3 +98,103 @@ evidence artifacts have been created.
   were changed or run.
 - User approved the clarified Slice 1 contract and authorized Slice 2; Gate 1
   is recorded as passed for the planning/contract boundary.
+
+---
+
+## Slice 1 approval and commit — 2026-11-17
+
+- Commit: `4731acb Define daily transit event view contract`.
+- Push: `origin/main` advanced from `cb4d9e3` to `4731acb`.
+- The approved result is `results/SLICE 1 - Daily Transit Event View Contract Decision.md`.
+
+## Slice 2 work in progress — numerical solver core
+
+- Added a provider-independent circular longitude event-search core with
+  caller-supplied longitude/speed evaluators, explicit speed/acceleration
+  envelopes, bounded evaluation count, root refinement, mirrored aspect
+  threshold expansion, and fail-closed inconclusive outcomes.
+- Search coverage is conditional on continuous provider motion, valid declared
+  speed and acceleration envelopes, angular motion below 180 degrees per seed
+  step, and no more than one station reversal per seed cell. The last condition
+  is explicit in the profile and is not a theorem about arbitrary functions.
+  A motion-envelope violation, unresolved station, ambiguous zero-speed
+  endpoint, excessive unwrap, or resource exhaustion cannot return
+  `complete_under_profile`.
+- The first focused run exposed a station-at-seed-boundary issue: shared
+  near-zero speed could be rediscovered as unresolved in the neighboring cell.
+  Added a station-adjacency guard and regression coverage.
+- Focused cases now cover wraparound, all five major aspect branch counts,
+  conjunction/opposition uniqueness, retrograde repeated crossings, exact
+  station tangency, orb-boundary tangency, station-adjacent near miss, closed
+  numeric endpoints, ambiguous zero-speed endpoint, speed-envelope violation,
+  and evaluation-budget exhaustion.
+- Verification: `python -m pytest -p no:cacheprovider
+  tests/test_longitude_event_search.py -q` (11 passed); `python -m ruff check`
+  on the new module/tests (passed); `git diff --check` (passed). Transit-focused
+  regression selection passed 18 tests before the final endpoint/validation
+  additions and must be rerun at Gate 2.
+- No CLI, Transit package, output schema, SPC contract, dependency, or release
+  change has been made.
+- Gate 2 is not passed. Swiss-profile motion qualification, complete
+  regression rerun, result documentation, and user review remain pending.
+  Slice 2 changes remain uncommitted.
+
+---
+
+## Slice 2 gate package — review requested
+
+- Added `results/SLICE 2 - Circular Longitude Solver Core.md` with the
+  conditional coverage argument, provisional profile values, synthetic
+  outcomes, defect/fix record, verification, and the unresolved requirement for
+  controlled Swiss-provider qualification.
+- Final focused solver tests: 13 passed. Final Transit/temporal/view selection:
+  36 passed. Full suite excluding the known installed-metadata mismatch:
+  263 passed, 1 deselected. Unfiltered full suite showed 263 passed
+  and the one failure described in the result: installed distribution metadata
+  `0.5.0` vs checkout runtime `0.8.1`.
+- Ruff passed for the new source/test; `git diff --check` passed.
+- Gate 2 remains pending user review, especially acceptance of the conditional
+  station and motion-envelope assumptions. No Slice 2 commit or next-slice work
+  has begun.
+
+---
+
+## Slice 2 review follow-ups — 2026-11-17
+
+- User provisionally accepted Slice 2 and requested three carried checks:
+  measure slow/station-adjacent performance; make station-touch angular
+  tolerance explicit with threshold-edge tests; and retain the qualified Swiss
+  date domain and the conditional meaning of `complete_under_profile`.
+- Added a default `1e-8` degree touch acceptance tolerance and tests just inside
+  and outside it. A station residual inside that numeric band is treated as
+  coincident; this knowingly means a near miss inside the band can be labeled a
+  touch. The threshold is recorded in the Slice 2 result.
+- Ran a controlled one-day Swiss Ephemeris probe (installed 2.10.03, returned
+  flags 258) using 24 exact/orb threshold levels for each case:
+  - Moon, 2026-12-25: 97 evaluations, complete; observed speed acceleration
+    0.303841 degrees/day².
+  - Pluto, 2026-12-25: broad 250 bound took 12,289 evaluations/0.079684s;
+    provisional 0.001 bound took 97/0.001107s; observed day-local acceleration
+    0.000221 degrees/day².
+  - Saturn, station-adjacent 2026-12-11: broad 250 bound returned inconclusive
+    (`station_unresolved_at_time_tolerance`) after 12 evaluations; provisional
+    0.01 bound returned complete after 103/0.001136s; observed day-local
+    acceleration 0.001832 degrees/day².
+- This surfaced an observed reason not to carry a broad global acceleration
+  default into integration. `SearchProfile` now requires an explicit
+  acceleration envelope. The benchmark-specific tighter bounds are not
+  promoted to production/global guarantees: Swiss date-domain qualification
+  still must determine supported dates, provider/data modes, per-body bounds,
+  and the station-per-cell basis.
+- The implementation tests now total 14 focused cases. Transit/temporal/view
+  selection passed 36; full suite excluding installed-metadata mismatch passed
+  264 with one deselected; unfiltered suite had 264 pass and the same one
+  environment mismatch (`0.5.0` installed metadata vs `0.8.1` checkout).
+- Gate 2 remains open pending user review of the updated result, especially the
+  `1e-8` touch policy, benchmark finding, qualified date-domain requirement,
+  and conditional coverage wording. No Slice 2 commit or Slice 3 work has
+  begun.
+- User then provisionally accepted Slice 2 as the numerical core and authorized
+  proceeding, carrying the three noted checks forward. Slice 2's status is
+  provisionally accepted; explicit per-body acceleration profiles are required
+  for Slice 3 and the Swiss/date-domain qualification remains a later gate.

@@ -1,6 +1,6 @@
 # Daily Transit Event View Sprint Plan
 
-**Status:** Proposed; planning only
+**Status:** Slice 1 committed; Slice 2 provisionally accepted; Slice 3 authorized
 **Repository:** `astrology-graph-foundry`
 **Outcome:** Add a new event-oriented Transit materialization without changing
 existing Transit outputs or the current temporal-source contract.
@@ -177,8 +177,9 @@ and the affected gate rerun, not waived.
 
 ## Controls
 
-- Planning is read-only outside the new sprint documents; implementation must
-  wait until the user finishes cleaning/reviewing the pre-existing dirty tree.
+- Inspect and preserve the worktree before every slice. Slice 1 was committed
+  from a clean boundary; Slice 2 changes are limited to the provider-independent
+  solver core and its tests until Gate 2 review.
 - Preserve all existing changes and generated files; no reset, cleanup, or
   broad rewrite.
 - No changes to SPC, SBE, API, or project repositories in this sprint.
