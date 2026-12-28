@@ -198,3 +198,73 @@ evidence artifacts have been created.
   proceeding, carrying the three noted checks forward. Slice 2's status is
   provisionally accepted; explicit per-body acceleration profiles are required
   for Slice 3 and the Swiss/date-domain qualification remains a later gate.
+
+---
+
+## Slice 2 approval, commit, and push — 2026-11-17
+
+- User accepted Slice 2 provisionally with three checks carried into integration
+  and qualification: slow/station-adjacent performance, explicit touch angular
+  tolerance with threshold-edge tests, and a scoped Swiss date-domain argument.
+- Commit: `0c53a11 Add circular longitude event search core`.
+- Push: `origin/main` advanced from `4731acb` to `0c53a11`.
+- After the performance probe, a generic broad acceleration default was removed;
+  search profiles now require an explicit acceleration envelope.
+- Touch classification uses `1e-8` degrees by default and has a just-inside /
+  just-outside station test. This acceptance band is documented as capable of
+  accepting a near miss inside the band as a numerical touch.
+- Final after Slice 2 changes: 14 focused solver tests passed; full suite except
+  installed metadata assertion passed 264 with one deselected; unfiltered run
+  was 264 passed and one known installed-version mismatch (`0.5.0` metadata vs
+  checkout `0.8.1`). Ruff and `git diff --check` passed.
+
+## Slice 3 work in progress — restricted contact enumeration
+
+- Read the live/cached provider boundary, `TransitableChart`, `GraphCompiler`,
+  canonical chart object construction, and existing transit aspects/ranking.
+- The new `pipelines.transit_events` module selects only the ten ordinary
+  planetary body names and exactly 14 canonical Natal source keys (ten planets
+  plus `nASC`, `nDSC`, `nMC`, `nIC`). Missing/duplicate target source keys or
+  colliding canonical object IDs refuse the enumeration instead of silently
+  reducing coverage.
+- One solver pass per transiting body includes all exact and orb thresholds
+  across 14 targets; threshold-to-contact fan-out preserves each target ID even
+  when coordinates coincide. The result is ordered but unranked and includes
+  all 140 body/target pair slots, explicit profile requirements, body-level
+  inconclusive status, and no inherited top-N cap.
+- Internal contact records now distinguish exact roots, exact touches, orb
+  entries/exits, threshold touches, solved interval boundaries, active-at-start
+  and left-limit active-at-end states, and non-owned roots at the excluded end.
+- Initial focused tests caught duplicate event fan-out for same-longitude target
+  objects; target identity is now part of every fan-out key. Tests also cover
+  repeated passes, continuing contact without exactitude, interval boundaries,
+  exact excluded-end handling, and required target/profile refusal.
+- Current new test selection: 15 passed; Ruff passed for the new module/tests.
+  Slice 3 Gate 3 is not passed; full relevant regression, result report, and
+  human review remain pending. No CLI/output schema integration has begun.
+- Running the current enumerator against the ignored local canonical Natal QA
+  fixture resolved all 14 expected source keys and object IDs and reported 140
+  completed pair slots, 20 synthetic contact branches, and 970 unique provider
+  evaluations. This is a read-only local fixture smoke check, not a committed
+  test dependency or live ephemeris qualification.
+- Additional Slice 3 cases now cover a fully continuing contact without exact
+  transit, an orb entry solved at the included start, an exit at that start as
+  a zero-duration contact, and deterministic repeat enumeration. Focused tests
+  currently total 16 passed; full suite excluding the known installed-version
+  mismatch passed 280 with one deselected. Slice 3 Gate 3 remains pending.
+- Final Gate 3 verification: 16 focused enumeration tests passed; full suite
+  excluding the known installed distribution metadata mismatch passed 280 with
+  one deselected; Ruff and `git diff --check` passed. The installed fixture
+  smoke selected all 14 graph-backed targets and completed all 140 pair slots.
+- Gate 3 result is `results/SLICE 3 - Restricted Contact Enumeration.md`.
+  Slice 3 is ready for human review and remains uncommitted; no Slice 4 work has
+  begun.
+- User provisionally accepted Slice 3 and authorized Slice 4, carrying two
+  contract checks: each contact/interval must distinguish an unresolved in-day
+  boundary from a boundary not searched beyond the requested day; and orb
+  validation must explicitly reject or define zero and overlapping large-orb
+  cases. Public schema/docs must explain that an orb exit exactly at the
+  included start can be a zero-duration contact owned by the new day.
+- Gate 3 accepted provisionally; Slice 4 has started. The above status
+  distinctions and orb limits are required Slice 4 design inputs, not silently
+  decided product behavior.

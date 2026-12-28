@@ -1,6 +1,6 @@
 # Daily Transit Event View Sprint Plan
 
-**Status:** Slice 1 committed; Slice 2 provisionally accepted; Slice 3 authorized
+**Status:** Slices 1–3 accepted; Slice 4 in progress
 **Repository:** `astrology-graph-foundry`
 **Outcome:** Add a new event-oriented Transit materialization without changing
 existing Transit outputs or the current temporal-source contract.
